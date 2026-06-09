@@ -1,0 +1,286 @@
+<!DOCTYPE html>
+<html lang="zh-TW">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>115國中會考：學霸巔峰戰</title>
+    <style>
+        :root {
+            --primary: #4a154b;
+            --success: #2eb67d;
+            --warning: #ecb22e;
+            --danger: #e01e5a;
+            --bg: #f4f5f7;
+        }
+        body {
+            font-family: 'PingFang TC', 'Microsoft JhengHei', sans-serif;
+            background: var(--bg);
+            margin: 0;
+            padding: 20px;
+            color: #333;
+        }
+        .container {
+            max-width: 850px;
+            margin: 0 auto;
+            background: white;
+            padding: 30px;
+            border-radius: 16px;
+            box-shadow: 0 10px 30px rgba(0,0,0,0.08);
+        }
+        h1 { text-align: center; color: var(--primary); margin-bottom: 30px; font-size: 2rem; }
+        
+        /* 背包系統 */
+        .inventory {
+            background: #2c3e50;
+            color: white;
+            padding: 20px;
+            border-radius: 12px;
+            margin-bottom: 25px;
+        }
+        .inventory h3 { margin-top: 0; color: var(--warning); display: flex; align-items: center; gap: 8px; }
+        .inventory-slots { display: flex; flex-wrap: wrap; gap: 10px; min-height: 50px; align-items: center; }
+        .item-badge { background: rgba(255,255,255,0.15); padding: 8px 16px; border-radius: 20px; font-size: 0.9rem; border: 1px solid rgba(255,255,255,0.2); }
+
+        /* 分頁標籤 */
+        .tab-container { display: flex; overflow-x: auto; border-bottom: 2px solid #e0e0e0; margin-bottom: 25px; gap: 5px; }
+        .tab { padding: 12px 20px; cursor: pointer; font-weight: bold; color: #666; border-radius: 8px 8px 0 0; white-space: nowrap; transition: all 0.3s; }
+        .tab:hover { background: #eee; }
+        .tab.active { color: var(--primary); background: white; border-bottom: 4px solid var(--primary); margin-bottom: -2px; }
+
+        /* 關卡面板 */
+        .stage-panel { display: none; animation: fadeIn 0.5s ease; }
+        .stage-panel.active { display: block; }
+        @keyframes fadeIn { from { opacity: 0; transform: translateY(10px); } to { opacity: 1; transform: translateY(0); } }
+
+        .timer-bar { background: #fce8e6; color: var(--danger); padding: 10px 20px; border-radius: 8px; font-weight: bold; text-align: right; margin-bottom: 20px; font-size: 1.1rem; border-left: 4px solid var(--danger); }
+        .question-box { background: #f8f9fa; padding: 25px; border-radius: 12px; margin-bottom: 25px; border-left: 6px solid var(--primary); box-shadow: inset 0 2px 4px rgba(0,0,0,0.02); }
+        .question-box p { font-size: 1.1rem; line-height: 1.6; margin-top: 0; }
+        
+        /* 輸入與選擇樣式 */
+        input[type="number"] { width: 100%; padding: 12px; border: 2px solid #ddd; border-radius: 8px; font-size: 1rem; box-sizing: border-box; transition: border 0.3s; }
+        input[type="number"]:focus { border-color: var(--primary); outline: none; }
+        .options label { display: flex; align-items: center; gap: 10px; margin: 12px 0; padding: 14px; background: white; border: 2px solid #eee; border-radius: 8px; cursor: pointer; transition: all 0.2s; }
+        .options label:hover { border-color: #ccc; background: #fafafa; }
+        .options input[type="radio"] { width: 18px; height: 18px; accent-color: var(--primary); }
+
+        button.submit-btn { background: var(--primary); color: white; border: none; padding: 15px 30px; font-size: 1.1rem; font-weight: bold; border-radius: 8px; cursor: pointer; width: 100%; transition: background 0.2s; }
+        button.submit-btn:hover { background: #350f36; }
+        button:disabled { background: #ccc; cursor: not-allowed; }
+
+        /* 結果顯示 */
+        .result-box { margin-top: 25px; padding: 20px; border-radius: 8px; display: none; border: 1px solid #ddd; }
+        .item-toast { background: #fff3cd; border: 2px dashed #ffc107; padding: 15px; border-radius: 8px; margin-top: 15px; text-align: center; font-weight: bold; color: #856404; animation: bounce 0.5s; }
+        @keyframes bounce { 0%, 100% { transform: translateY(0); } 50% { transform: translateY(-5px); } }
+    </style>
+</head>
+<body>
+
+<div class="container">
+    <h1>🎮 115年國中會考：學霸巔峰戰</h1>
+    
+    <div class="inventory">
+        <h3>🎒 冒險者背包（通關戰利品）</h3>
+        <div class="inventory-slots" id="inventory-list">尚無道具，切換關卡並提交答案即可解鎖！</div>
+    </div>
+
+    <div class="tab-container">
+        <div class="tab active" id="tab-chinese" onclick="switchStage('chinese')">國文 (70分)</div>
+        <div class="tab" id="tab-math" onclick="switchStage('math')">數學 (80分)</div>
+        <div class="tab" id="tab-english" onclick="switchStage('english')">英文 (60分)</div>
+        <div class="tab" id="tab-science" onclick="switchStage('science')">自然 (70分)</div>
+        <div class="tab" id="tab-society" onclick="switchStage('society')">社會 (70分)</div>
+    </div>
+
+    <div id="stage-chinese" class="stage-panel active">
+        <div class="timer-bar">⏳ 魔法結界維持時間：<span id="timer-chinese">70:00</span></div>
+        <div class="question-box">
+            <p><b>第一關：文字迷宮</b><br>請輸入您在 115 國文科模擬試卷中，最終<b>答對的總題數</b>（範圍：0 ~ 42 題）：</p>
+            <input type="number" id="score-chinese" min="0" max="42" placeholder="請輸入 0 到 42 之間的數字">
+        </div>
+        <button class="submit-btn" id="btn-chinese" onclick="submitStage('chinese')">提交試卷，解鎖寶物！</button>
+        <div id="result-chinese" class="result-box"></div>
+    </div>
+
+    <div id="stage-math" class="stage-panel">
+        <div class="timer-bar">⏳ 幾何矩陣運算時間：<span id="timer-math">80:00</span></div>
+        <div class="question-box">
+            <p><b>第二關：幾何神殿</b><br>在等差數列 $a_1, a_2, \dots, a_{10}$ 中，若首項 $a_1 = 3$，公差 $d = 4$，則此前 10 項的總和為多少？</p>
+            <div class="options">
+                <label><input type="radio" name="q-math" value="210"> (A) 210</label>
+                <label><input type="radio" name="q-math" value="190"> (B) 190</label>
+                <label><input type="radio" name="q-math" value="39"> (C) 39</label>
+            </div>
+        </div>
+        <button class="submit-btn" id="btn-math" onclick="submitStage('math')">提交試卷，解鎖寶物！</button>
+        <div id="result-math" class="result-box"></div>
+    </div>
+
+    <div id="stage-english" class="stage-panel">
+        <div class="timer-bar">⏳ 萬國港口停留時間：<span id="timer-english">60:00</span></div>
+        <div class="question-box">
+            <p><b>第三關：萬國通商港</b><br>選出最符合語法的句子填入空格中：<br>Tom: "Where is Kelly? I haven't seen her all morning."<br>Bob: "She ________ to the library to borrow books. She'll be back in an hour."</p>
+            <div class="options">
+                <label><input type="radio" name="q-english" value="has gone"> (A) has gone</label>
+                <label><input type="radio" name="q-english" value="has been"> (B) has been</label>
+                <label><input type="radio" name="q-english" value="goes"> (C) goes</label>
+            </div>
+        </div>
+        <button class="submit-btn" id="btn-english" onclick="submitStage('english')">提交試卷，解鎖寶物！</button>
+        <div id="result-english" class="result-box"></div>
+    </div>
+
+    <div id="stage-science" class="stage-panel">
+        <div class="timer-bar">⏳ 元素反應穩定時間：<span id="timer-science">70:00</span></div>
+        <div class="question-box">
+            <p><b>第四關：元素煉金坊</b><br>請輸入您在 115 自然科模擬試卷中，最終<b>答對的總題數</b>（範圍：0 ~ 50 題）：</p>
+            <input type="number" id="score-science" min="0" max="50" placeholder="請輸入 0 到 50 之間的數字">
+        </div>
+        <button class="submit-btn" id="btn-science" onclick="submitStage('science')">提交試卷，解鎖寶物！</button>
+        <div id="result-science" class="result-box"></div>
+    </div>
+
+    <div id="stage-society" class="stage-panel">
+        <div class="timer-bar">⏳ 時空航道關閉倒數：<span id="timer-society">70:00</span></div>
+        <div class="question-box">
+            <p><b>第五關：時空觀測站</b><br>請輸入您在 115 社會科模擬試卷中，最終<b>答對的總題數</b>（範圍：0 ~ 54 題）：</p>
+            <input type="number" id="score-society" min="0" max="54" placeholder="請輸入 0 到 54 之間的數字">
+        </div>
+        <button class="submit-btn" id="btn-society" onclick="submitStage('society')">提交試卷，解鎖寶物！</button>
+        <div id="result-society" class="result-box"></div>
+    </div>
+</div>
+
+<script>
+    const inventory = {};
+    const rewards = {
+        chinese: { name: "📜 倉頡聖諭筆", desc: "大幅提升文言文閱讀理解速度。" },
+        math: { name: "📐 阿基米德圓規", desc: "自動破除幾何與複雜數列的迷霧。" },
+        english: { name: "🌐 萬國通譯徽章", desc: "能瞬間聽懂並拆解任何複雜語態。" },
+        science: { name: "🧪 賢者之石精粹", desc: "完美掌控物質變化與生殖細胞分裂的核心力量。" },
+        society: { name: "🧭 麥哲倫星盤", desc: "精準定位歷史洪流與世界地理座標。" }
+    };
+
+    const limits = { chinese: 70, math: 80, english: 60, science: 70, society: 70 };
+    let timers = {};
+    let timeRemaining = {};
+
+    function initTimer(stage) {
+        if (timeRemaining[stage] !== undefined) return;
+        timeRemaining[stage] = limits[stage] * 60;
+        const display = document.getElementById(`timer-${stage}`);
+        
+        timers[stage] = setInterval(() => {
+            let minutes = Math.floor(timeRemaining[stage] / 60);
+            let seconds = timeRemaining[stage] % 60;
+            display.textContent = `${minutes < 10 ? '0' : ''}${minutes}:${seconds < 10 ? '0' : ''}${seconds}`;
+            
+            if (--timeRemaining[stage] < 0) {
+                clearInterval(timers[stage]);
+                display.textContent = "時間到！強制交卷";
+                submitStage(stage, true);
+            }
+        }, 1000);
+    }
+
+    function switchStage(stage) {
+        document.querySelectorAll('.tab').forEach(t => t.classList.remove('active'));
+        document.querySelectorAll('.stage-panel').forEach(p => p.classList.remove('active'));
+        
+        document.getElementById(`tab-${stage}`).classList.add('active');
+        document.getElementById(`stage-${stage}`).classList.add('active');
+        initTimer(stage);
+    }
+
+    // 啟動首關計時
+    initTimer('chinese');
+
+    // 精準對照 115 會考官方級別分數落點
+    function evaluateLevel(stage, score) {
+        if (stage === 'chinese') {
+            if (score >= 40) return { l: "A++", t: "精熟 (傳奇神學霸)" };
+            if (score === 39) return { l: "A+", t: "精熟 (巔峰大師)" };
+            if (score >= 36) return { l: "A", t: "精熟 (核心菁英)" };
+            if (score >= 32) return { l: "B++", t: "基礎 (高級騎士)" };
+            if (score >= 28) return { l: "B+", t: "基礎 (精銳先鋒)" };
+            if (score >= 17) return { l: "B", t: "基礎 (剛毅冒險者)" };
+            return { l: "C", t: "待加強 (潛力新星)" };
+        }
+        if (stage === 'science') {
+            if (score >= 47) return { l: "A++", t: "精熟 (傳奇神學霸)" };
+            if (score === 46) return { l: "A+", t: "精熟 (巔峰大師)" };
+            if (score >= 43) return { l: "A", t: "精熟 (核心菁英)" };
+            if (score >= 36) return { l: "B++", t: "基礎 (高級騎士)" };
+            if (score >= 29) return { l: "B+", t: "基礎 (精銳先鋒)" };
+            if (score >= 19) return { l: "B", t: "基礎 (剛毅冒險者)" };
+            return { l: "C", t: "待加強 (潛力新星)" };
+        }
+        if (stage === 'society') {
+            if (score >= 52) return { l: "A++", t: "精熟 (傳奇神學霸)" };
+            if (score === 51) return { l: "A+", t: "精熟 (巔峰大師)" };
+            if (score >= 48) return { l: "A", t: "精熟 (核心菁英)" };
+            if (score >= 41) return { l: "B++", t: "基礎 (高級騎士)" };
+            if (score >= 34) return { l: "B+", t: "基礎 (精銳先鋒)" };
+            if (score >= 20) return { l: "B", t: "基礎 (剛毅冒險者)" };
+            return { l: "C", t: "待加強 (潛力新星)" };
+        }
+        return null;
+    }
+
+    function submitStage(stage, isTimeOut = false) {
+        clearInterval(timers[stage]);
+        document.getElementById(`btn-${stage}`).disabled = true;
+        
+        const resultBox = document.getElementById(`result-${stage}`);
+        resultBox.style.display = "block";
+        resultBox.style.background = "#e6f4ea";
+        resultBox.style.borderColor = var(--success);
+
+        let feedback = "";
+        
+        if (['chinese', 'science', 'society'].includes(stage)) {
+            const inputEl = document.getElementById(`score-${stage}`);
+            let score = parseInt(inputEl.value);
+            let maxVal = stage === 'chinese' ? 42 : (stage === 'science' ? 50 : 54);
+            
+            if (isNaN(score) || score < 0 || score > maxVal) {
+                score = 0;
+                feedback += `⚠️ 偵測到不合規的格擋魔法（數值超出範圍），系統自動判定為 0 題。<br>`;
+            }
+            const res = evaluateLevel(stage, score);
+            feedback += `🎉 結算成功！答對題數：<b>${score}</b> 題<br>🎯 115會考評定等級：<b style="color:var(--primary); font-size:1.2rem;">${res.l}</b> - ${res.t}`;
+        } else {
+            const selected = document.querySelector(`input[name="q-${stage}"]:checked`);
+            if (!selected) {
+                feedback = "❌ 由於答案空白，遭受到防禦機關反噬！（評定為 C 等級）";
+                resultBox.style.background = "#fce8e6";
+                resultBox.style.borderColor = var(--danger);
+            } else if (selected.value === "210" || selected.value === "has gone") {
+                feedback = "🎉 完美破解核心謎題！驗證成功。<br>🎯 當前題型評定：<b style="color:var(--success); font-size:1.2rem;">A++ 精熟標示</b>";
+            } else {
+                feedback = "❌ 糟糕，解密公式錯誤引發陷阱！但仍突破關卡。";
+                resultBox.style.background = "#fff3cd";
+                resultBox.style.borderColor = var(--warning);
+            }
+        }
+
+        if (!inventory[stage]) {
+            inventory[stage] = rewards[stage];
+            feedback += `<div class="item-toast">🎁 解鎖通關道具：【${rewards[stage].name}】<br><small>${rewards[stage].desc}</small></div>`;
+            updateInventory();
+        }
+
+        resultBox.innerHTML = isTimeOut ? `⏰ <b>時空結界崩塌（時間到強制交卷）！</b><br>${feedback}` : feedback;
+    }
+
+    function updateInventory() {
+        const list = document.getElementById("inventory-list");
+        list.innerHTML = Object.values(inventory).map(item => 
+            `<div class="item-badge" title="${item.desc}">${item.name}</div>`
+        ).join("");
+    }
+</script>
+
+<script src="https://polyfill.io/v3/polyfill.min.js?features=es6"></script>
+<script id="MathJax-script" async src="https://cdn.jsdelivr.net/npm/mathjax@3/dist/solid.js"></script>
+</body>
+</html>
